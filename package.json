@@ -7,12 +7,12 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --experimental-strip-types --test tests/simulation.test.ts"
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
-    "@fontsource/barlow-condensed": "^5.2.0",
-    "@fontsource/dm-sans": "^5.2.0",
+    "@fontsource/space-mono": "^5.3.0",
+    "@fontsource/workbench": "^5.3.0",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

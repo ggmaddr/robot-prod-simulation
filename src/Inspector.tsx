@@ -89,7 +89,6 @@ function Quantity({
         aria-label={label + ' slider'}
         onChange={(e) => change(e.target.value)}
       />
-
     </div>
   )
 }
@@ -115,7 +114,8 @@ export function EventDetail({ e }: { e: FactoryEvent }) {
       {e.reason === 'cash' && <span>Insufficient cash for this order.</span>}
       {e.requests?.map((r) => (
         <span key={r.source}>
-          <ProductArt product={r.product} size={19} /> {products[r.product]} · {r.available} available / {r.need} needed
+          <ProductArt product={r.product} size={19} /> {products[r.product]} · {r.available} available /{' '}
+          {r.need} needed
           {r.available < r.need ? ' · short ' + (r.need - r.available) : ' · ' + r.grant + ' taken'}
         </span>
       ))}
@@ -141,7 +141,8 @@ export function Inspector({ id, config, edit, snap, locked, onClose }: Props) {
     s = config[id],
     r = recipe(m, config),
     inputs = requests(m, config)
-  const qty = output(s), fee = mods[s.mod].fee
+  const qty = output(s),
+    fee = mods[s.mod].fee
   const panel = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -159,28 +160,51 @@ export function Inspector({ id, config, edit, snap, locked, onClose }: Props) {
     let mounted = true
     const stop = autoUpdate(anchor, editor, async () => {
       const pos = await computePosition(anchor, editor, {
-        placement: 'top', strategy: 'fixed',
-        middleware: [offset(10), flip({ padding: 8 }), shift({ padding: 8 }),
-          size({ padding: 8, apply({availableHeight, elements}) {
-            elements.floating.style.maxHeight = Math.max(80, availableHeight) + 'px'
-          } }), hide()],
+        placement: 'top',
+        strategy: 'fixed',
+        middleware: [
+          offset(10),
+          flip({ padding: 8 }),
+          shift({ padding: 8 }),
+          size({
+            padding: 8,
+            apply({ availableHeight, elements }) {
+              elements.floating.style.maxHeight = Math.max(80, availableHeight) + 'px'
+            },
+          }),
+          hide(),
+        ],
       })
-      if (mounted) Object.assign(editor.style, {
-        left: pos.x + 'px', top: pos.y + 'px', visibility: pos.middlewareData.hide?.referenceHidden ? 'hidden' : 'visible',
-      })
+      if (mounted)
+        Object.assign(editor.style, {
+          left: pos.x + 'px',
+          top: pos.y + 'px',
+          visibility: pos.middlewareData.hide?.referenceHidden ? 'hidden' : 'visible',
+        })
     })
     // Positioning resolves asynchronously. Keep the field focusable in the opening tap
     // so a touch keyboard can open during the user's activation.
-    const first = field.current?.disabled ? closeButton.current : field.current
-    first?.focus({ preventScroll: true })
-    field.current?.select()
-    return () => { mounted = false; stop() }
+    if (field.current && !field.current.disabled) {
+      field.current.focus({ preventScroll: true })
+      field.current.select()
+    } else {
+      closeButton.current?.focus({ preventScroll: true })
+    }
+    return () => {
+      mounted = false
+      stop()
+    }
   }, [id])
 
   useEffect(() => {
     function outside(e: Event) {
       const target = e.target
-      if (target instanceof Node && !panel.current?.contains(target) && !document.getElementById('machine-' + id)?.contains(target)) onClose()
+      if (
+        target instanceof Node &&
+        !panel.current?.contains(target) &&
+        !document.getElementById('machine-' + id)?.contains(target)
+      )
+        onClose()
     }
     document.addEventListener('pointerdown', outside, true)
     document.addEventListener('focusin', outside)
@@ -188,16 +212,36 @@ export function Inspector({ id, config, edit, snap, locked, onClose }: Props) {
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('focusin', outside)
     }
-  }, [id,onClose])
+  }, [id, onClose])
 
   return createPortal(
-    <div id="machine-editor" className="machine-popup" ref={panel} role="dialog" aria-labelledby="machine-name"
+    <div
+      id="machine-editor"
+      className="machine-popup"
+      ref={panel}
+      role="dialog"
+      aria-labelledby="machine-name"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') { e.preventDefault(); finish() }
-      }}>
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          finish()
+        } else if (
+          e.key === 'Enter' &&
+          !field.current?.disabled &&
+          e.target instanceof HTMLInputElement &&
+          (e.target.type === 'radio' || e.target.type === 'range')
+        ) {
+          e.preventDefault()
+          field.current?.focus({ preventScroll: true })
+          field.current?.select()
+        }
+      }}
+    >
       <div className="popup-heading">
         <h2 id="machine-name">{m.name}</h2>
-        <button ref={closeButton} type="button" aria-label="Close machine editor" onClick={finish}><X size={19}/></button>
+        <button ref={closeButton} type="button" aria-label="Close machine editor" onClick={finish}>
+          <X size={19} />
+        </button>
       </div>
       <div className="inspection-body">
         <div className="fields">
@@ -279,7 +323,9 @@ export function Inspector({ id, config, edit, snap, locked, onClose }: Props) {
         </div>
         {inputs.length > 0 && (
           <details className="ingredient-block">
-            <summary>Batch inputs <ChevronDown size={14}/></summary>
+            <summary>
+              Batch inputs <ChevronDown size={14} />
+            </summary>
             {inputs.map((i) => (
               <div
                 key={i.source}
@@ -332,6 +378,7 @@ export function Inspector({ id, config, edit, snap, locked, onClose }: Props) {
           </div>
         )}
       </div>
-    </div>, document.body
+    </div>,
+    document.body,
   )
 }

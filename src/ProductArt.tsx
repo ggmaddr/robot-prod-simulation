@@ -1,4 +1,12 @@
-export function ProductArt({ product, size = 36, label }: { product: string; size?: number; label?: string }) {
+export function ProductArt({
+  product,
+  size = 36,
+  label,
+}: {
+  product: string
+  size?: number
+  label?: string
+}) {
   return (
     <img
       className="product-art"
