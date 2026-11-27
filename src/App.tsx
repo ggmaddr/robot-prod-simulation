@@ -11,6 +11,7 @@ import {
   History,
   Layers3,
   Package,
+  Palette,
   Play,
   RotateCcw,
   Wallet,
@@ -40,6 +41,8 @@ import { Board } from './Board.tsx'
 import { Inspector } from './Inspector.tsx'
 import { Playback } from './Playback.tsx'
 import { GameTimer } from './GameTimer.tsx'
+
+type Theme = 'default' | 'red' | 'yellow'
 
 function Metric({
   icon: Icon,
@@ -156,6 +159,16 @@ export default function App() {
   const closeEditor = useCallback(() => setSelected(null), [])
   const [guide, setGuide] = useState(false),
     [notice, setNotice] = useState('')
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const saved = localStorage.getItem('factory-floor-theme')
+      return saved === 'red' || saved === 'yellow' ? saved : 'default'
+    } catch {
+      return 'default'
+    }
+  })
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false)
+  const themePickerRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<EventKind | 'all'>('all')
   const [pinnedEvent, setPinnedEvent] = useState<FactoryEvent | null>(null)
   const [previewEvent, setPreviewEvent] = useState<FactoryEvent | null>(null)
@@ -201,6 +214,19 @@ export default function App() {
     const id = setTimeout(() => setNotice(''), 4200)
     return () => clearTimeout(id)
   }, [notice])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+  useEffect(() => {
+    if (!themeMenuOpen) return
+    function closeOnOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !themePickerRef.current?.contains(event.target)) {
+        setThemeMenuOpen(false)
+      }
+    }
+    window.addEventListener('pointerdown', closeOnOutside)
+    return () => window.removeEventListener('pointerdown', closeOnOutside)
+  }, [themeMenuOpen])
   const config = run?.config ?? workspace.draft,
     snap = run?.snapshots[hour]
   const { round } = workspace
@@ -248,6 +274,15 @@ export default function App() {
         : w,
     )
     setSelected(null)
+  }
+  function selectTheme(next: Theme) {
+    setTheme(next)
+    setThemeMenuOpen(false)
+    try {
+      localStorage.setItem('factory-floor-theme', next)
+    } catch {
+      setNotice('Theme changed, but your preference could not be saved.')
+    }
   }
   function change(s: Partial<Setting>) {
     if (run || !selected) return
@@ -336,6 +371,46 @@ export default function App() {
             >
               <CircleHelp size={19} />
             </button>
+            <div className="theme-picker" ref={themePickerRef}>
+              <button
+                className="help-button theme-button"
+                title="Choose color theme"
+                aria-label="Choose color theme"
+                aria-expanded={themeMenuOpen}
+                aria-controls="theme-options"
+                onClick={() => setThemeMenuOpen((open) => !open)}
+              >
+                <Palette size={19} />
+              </button>
+              <div
+                className="theme-options"
+                id="theme-options"
+                role="group"
+                aria-label="Choose a color theme"
+                hidden={!themeMenuOpen}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setThemeMenuOpen(false)
+                    themePickerRef.current
+                      ?.querySelector<HTMLButtonElement>('.theme-button')
+                      ?.focus()
+                  }
+                }}
+              >
+                <button aria-pressed={theme === 'default'} onClick={() => selectTheme('default')}>
+                  <i className="theme-swatch original" />
+                  Original
+                </button>
+                <button aria-pressed={theme === 'red'} onClick={() => selectTheme('red')}>
+                  <i className="theme-swatch red" />
+                  Red
+                </button>
+                <button aria-pressed={theme === 'yellow'} onClick={() => selectTheme('yellow')}>
+                  <i className="theme-swatch yellow" />
+                  Yellow
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </header>
